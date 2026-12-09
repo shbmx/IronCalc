@@ -58,6 +58,18 @@ pub mod stringify;
 #[cfg(test)]
 mod tests;
 
+/// Postfix percent binds more tightly than the binary value operators.
+fn percentage_operand_needs_parentheses(node: &Node) -> bool {
+    matches!(
+        node,
+        Node::CompareKind { .. }
+            | Node::OpConcatenateKind { .. }
+            | Node::OpSumKind { .. }
+            | Node::OpProductKind { .. }
+            | Node::OpPowerKind { .. }
+    )
+}
+
 pub(crate) fn parse_range(formula: &str) -> Result<(i32, i32, i32, i32), String> {
     let mut lexer = lexer::Lexer::new(
         formula,

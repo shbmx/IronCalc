@@ -1,5 +1,4 @@
-use super::{
-    stringify::{stringify_reference, DisplaceData},
+use super::{ percentage_operand_needs_parentheses, stringify::{stringify_reference, DisplaceData},
     ArrayNode, Node, Reference,
 };
 use crate::{
@@ -516,10 +515,14 @@ fn to_string_moved(
                     format!("-{x}")
                 }
             }
-            OpUnary::Percentage => format!(
-                "{}%",
-                to_string_moved(right, move_context, locale, language)
-            ),
+            OpUnary::Percentage => {
+                let operand = to_string_moved(right, move_context, locale, language);
+                if percentage_operand_needs_parentheses(right) {
+                    format!("({operand})%")
+                } else {
+                    format!("{operand}%")
+                }
+            }
         },
         ErrorKind(kind) => format!("{kind}"),
         ParseErrorKind { formula, .. } => formula.to_string(),

@@ -765,3 +765,33 @@ fn test_move_grouped_percentage() {
     );
     assert_eq!(result, "(B4+B5)%%");
 }
+
+#[test]
+fn test_move_grouped_percentage() {
+    let cell = CellReferenceRC {
+        sheet: "Sheet1".to_string(),
+        row: 1,
+        column: 3,
+    };
+    let mut parser = new_parser(vec![cell.sheet.clone()], vec![], HashMap::new());
+    let node = parser.parse("(A1+A2)%%", &cell);
+    let result = move_formula(
+        &node,
+        &MoveContext {
+            source_sheet_name: &cell.sheet,
+            row: cell.row,
+            column: cell.column,
+            area: &Area {
+                sheet: 0,
+                row: 1,
+                column: 1,
+                width: 3,
+                height: 2,
+            },
+            target_sheet_name: &cell.sheet,
+            row_delta: 3,
+            column_delta: 1,
+        },
+    );
+    assert_eq!(result, "(B4+B5)%%");
+}

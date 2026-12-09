@@ -1,4 +1,4 @@
-use super::{super::utils::quote_name, Node, Reference};
+use super::{super::utils::quote_name, Node, Reference, percentage_operand_needs_parentheses, };
 use crate::constants::{LAST_COLUMN, LAST_ROW};
 use crate::expressions::parser::move_formula::to_string_array_node;
 use crate::expressions::parser::static_analysis::remove_redundant_implicit_intersection;
@@ -1039,17 +1039,19 @@ fn stringify(
                 }
             }
             OpUnary::Percentage => {
-                format!(
-                    "{}%",
-                    stringify(
-                        right,
-                        context,
-                        displace_data,
-                        export_to_excel,
-                        locale,
-                        language
-                    )
-                )
+                let operand = stringify(
+                    right,
+                    context,
+                    displace_data,
+                    export_to_excel,
+                    locale,
+                    language,
+                );
+                if percentage_operand_needs_parentheses(right) {
+                    format!("({operand})%")
+                } else {
+                    format!("{operand}%")
+                }
             }
         },
         ErrorKind(kind) => format!("{kind}"),
