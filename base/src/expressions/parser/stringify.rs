@@ -699,25 +699,9 @@ fn stringify(
                 language
             )
         ),
-        OpConcatenateKind { left, right } => format!(
-            "{}&{}",
-            stringify(
-                left,
-                context,
-                displace_data,
-                export_to_excel,
-                locale,
-                language
-            ),
-            stringify(
-                right,
-                context,
-                displace_data,
-                export_to_excel,
-                locale,
-                language
-            )
-        ),
+        OpConcatenateKind { left, right } => {
+            format!("{}&{}", side(left, false), side(right, true))
+        }
         CompareKind { kind, left, right } => {
             format!("{}{}{}", side(left, false), kind, side(right, true))
         }
