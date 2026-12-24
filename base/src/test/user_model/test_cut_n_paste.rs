@@ -969,3 +969,35 @@ fn cut_paste_to_another_sheet_updates_defined_names() {
     model.undo().unwrap();
     assert_eq!(model.get_formatted_cell_value(0, 1, 10).unwrap(), "22");
 }
+
+#[test]
+fn cut_paste_over_its_own_source_moves_references_once() {
+    let mut model = new_empty_user_model();
+    // A1:A3 with its total in A4, and a reader outside
+    model.set_user_input(0, 1, 1, "1").unwrap();
+    model.set_user_input(0, 2, 1, "2").unwrap();
+    model.set_user_input(0, 3, 1, "3").unwrap();
+    model.set_user_input(0, 4, 1, "=SUM(A1:A3)").unwrap();
+    model.set_user_input(0, 1, 5, "=A4+A1").unwrap();
+
+    // Cut A1:A4 and paste it one row down
+    model.set_selected_cell(1, 1).unwrap();
+    model.set_selected_range(1, 1, 4, 1).unwrap();
+    let cp = model.copy_to_clipboard().unwrap();
+    model.set_selected_cell(2, 1).unwrap();
+    model
+        .paste_from_clipboard(0, (1, 1, 4, 1), &cp.data, true)
+        .unwrap();
+
+    assert_eq!(model.get_cell_content(0, 5, 1).unwrap(), "=SUM(A2:A4)");
+    assert_eq!(model.get_formatted_cell_value(0, 5, 1).unwrap(), "6");
+    assert_eq!(model.get_cell_content(0, 1, 5).unwrap(), "=A5+A2");
+    assert_eq!(model.get_formatted_cell_value(0, 1, 5).unwrap(), "7");
+
+    model.undo().unwrap();
+    assert_eq!(model.get_cell_content(0, 4, 1).unwrap(), "=SUM(A1:A3)");
+    assert_eq!(model.get_cell_content(0, 1, 5).unwrap(), "=A4+A1");
+    model.redo().unwrap();
+    assert_eq!(model.get_cell_content(0, 5, 1).unwrap(), "=SUM(A2:A4)");
+    assert_eq!(model.get_formatted_cell_value(0, 5, 1).unwrap(), "6");
+}

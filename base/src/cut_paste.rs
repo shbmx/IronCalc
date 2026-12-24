@@ -152,7 +152,9 @@ pub(crate) fn cf_sqref_anchor(sqref: &str) -> Option<(i32, i32)> {
 
 impl<'a> Model<'a> {
     /// Returns updated formula strings for all cells whose formulas reference
-    /// cells inside `area`, excluding cells that are themselves inside `area`.
+    /// cells inside `area`, excluding cells that are themselves inside `area` and
+    /// the ones just pasted: their references have already been moved, and when the
+    /// paste overlaps the cut area they would be moved twice.
     /// Used during cut-paste to propagate the move to external observers.
     ///
     /// Returns `(sheet_index, row, column, new_formula_string)` for each cell
@@ -171,6 +173,13 @@ impl<'a> Model<'a> {
         }
 
         let area_target_sheet_name = self.workbook.worksheet(target_sheet)?.get_name();
+        let target_area = Area {
+            sheet: target_sheet,
+            row: target_row,
+            column: target_column,
+            width: area.width,
+            height: area.height,
+        };
         let num_sheets = self.workbook.worksheets.len();
 
         // Phase 1 – collect formula cells outside the cut area (immutable reads only)
@@ -184,12 +193,9 @@ impl<'a> Model<'a> {
                     .cells()
                     .filter_map(|(row, col, cell)| {
                         cell.get_formula()?;
-                        // skip cells inside the area being moved
-                        if ws_idx_u32 == area.sheet
-                            && row >= area.row
-                            && row < area.row + area.height
-                            && col >= area.column
-                            && col < area.column + area.width
+                        // skip cells inside the area being moved, and the pasted ones
+                        if ref_is_in_area(ws_idx_u32, row, col, area)
+                            || ref_is_in_area(ws_idx_u32, row, col, &target_area)
                         {
                             return None;
                         }
